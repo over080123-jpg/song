@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mood Music</title>
+<style>
+/* ===== 기본 색상 (여기서 바꾸면 전체 색이 바뀜) ===== */
+:root{--bg1:#0f0c29;--bg2:#302b63;--bg3:#24243e;--card:rgba(255,255,255,.07);--line:rgba(255,255,255,.14);--text:#f4f2ff;--sub:#b9b4dd;--accent:#a78bfa;--accent2:#6366f1}
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;color:var(--text);font-family:"Pretendard","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;line-height:1.6;background:linear-gradient(135deg,var(--bg1),var(--bg2) 55%,var(--bg3)) fixed}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid #fff;outline-offset:3px}
+header{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;padding:12px 5%;background:rgba(15,12,41,.82);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.logo{font-weight:800;font-size:1.25rem}.logo span{color:var(--accent)}
+nav{display:flex;flex-wrap:wrap;gap:4px}
+nav a{padding:7px 14px;border-radius:99px;color:var(--sub);font-size:.92rem;transition:.2s}
+nav a:hover{background:var(--card);color:#fff}
+nav a.on{background:linear-gradient(90deg,var(--accent2),var(--accent));color:#fff}
+main{max-width:980px;margin:0 auto;padding:40px 5% 70px}
+.page{display:none}
+.page.show{display:block;animation:fade .45s ease}
+@keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+h1{font-size:clamp(2.2rem,6vw,3.8rem);line-height:1.15;margin-bottom:14px}
+h2{font-size:clamp(1.5rem,4vw,2.1rem);margin-bottom:8px}
+.sub{color:var(--sub);margin-bottom:26px}
+.hero{text-align:center;padding:40px 0 20px}
+.notice{max-width:520px;margin:0 auto;font-size:.92rem;color:var(--sub);padding:16px 20px}
+.notice b{color:var(--text)}
+body.home header,body.home footer{display:none}
+body.home main{min-height:100vh;display:flex;flex-direction:column;justify-content:center}
+.hero .note{font-size:4rem;display:block;animation:float 3s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-10px)}}
+.grad{background:linear-gradient(90deg,#c4b5fd,#818cf8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.btn{display:inline-block;border:0;cursor:pointer;font:inherit;font-weight:700;padding:13px 28px;border-radius:99px;color:#fff;background:linear-gradient(90deg,var(--accent2),var(--accent));box-shadow:0 8px 24px rgba(99,102,241,.4);transition:.2s}
+.btn:hover{transform:translateY(-3px);box-shadow:0 12px 30px rgba(99,102,241,.55)}
+.btn.ghost{background:var(--card);box-shadow:none;border:1px solid var(--line)}
+.row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:26px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.card h3{margin-bottom:4px}.card p{color:var(--sub);font-size:.92rem}
+.opt{cursor:pointer;text-align:center;font:inherit;color:inherit;font-weight:600;transition:.2s}
+.opt:hover{transform:translateY(-3px);border-color:var(--accent)}
+.opt.sel{border:2px solid var(--accent);background:rgba(167,139,250,.22);box-shadow:0 0 0 4px rgba(167,139,250,.18)}
+.opt .em{font-size:2rem;display:block;margin-bottom:6px}
+.msg{min-height:1.6em;margin-top:18px;text-align:center;color:#fca5a5;font-weight:600}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}
+.tag{padding:5px 14px;border-radius:99px;background:rgba(167,139,250,.2);border:1px solid var(--accent);font-size:.88rem}
+.song{display:flex;gap:18px;align-items:flex-start;margin-bottom:16px}
+.cover{flex:none;width:84px;height:84px;border-radius:16px;display:grid;place-items:center;font-size:2rem;background:linear-gradient(135deg,var(--accent2),#c026d3);background-size:cover;background-position:center}
+.song h3{font-size:1.15rem}
+.meta{color:var(--sub);font-size:.88rem;margin:2px 0 8px}
+.why{font-size:.93rem;margin-bottom:12px}
+.btn.s{padding:8px 18px;font-size:.88rem}
+.sp{display:grid;grid-template-columns:minmax(0,220px) 1fr;gap:26px;align-items:start}
+.sp .cover{width:100%;height:auto;aspect-ratio:1;font-size:4rem;border-radius:22px}
+iframe{width:100%;border:0;border-radius:14px;margin:12px 0}
+.small{color:var(--sub);font-size:.82rem;margin-top:14px}
+footer{text-align:center;color:var(--sub);font-size:.82rem;padding:20px}
+@media(max-width:640px){.sp{grid-template-columns:1fr}.song{flex-direction:column}.sp .cover{max-width:220px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.page{display:block}
+/* ===== 반응형 규칙 (5개 페이지 공통) =====
+   기준 글자 크기와 콘텐츠 너비, 카드·버튼·이미지·여백을 이전보다 약 80~85%로 줄였습니다.
+   (요소별로 가독성을 고려해 비율을 다르게 조절) */
+html{font-size:clamp(12.5px,.18vw + 9.8px,14px)}
+html,body{max-width:100%}
+body{min-height:100vh;min-height:100dvh;overflow-x:clip;display:flex;flex-direction:column}
+header{padding:8px clamp(14px,3vw,40px);gap:4px 14px}
+@media(min-width:920px){header{padding-left:calc((100% - 880px)/2 + 18px);padding-right:calc((100% - 880px)/2 + 18px)}}
+.logo{font-size:1.05rem}
+nav a{padding:5px 11px;font-size:.84rem}
+main{flex:1;width:100%;max-width:min(880px,100%);margin:0 auto;padding:clamp(14px,3vh,28px) clamp(14px,3vw,26px) clamp(22px,4vh,38px);display:flex;flex-direction:column;justify-content:center}
+body.home main{max-width:min(560px,100%);min-height:0}
+body.home{justify-content:center}
+h1{font-size:clamp(1.7rem,3.6vw,2.3rem);margin-bottom:8px}
+h2{font-size:clamp(1.15rem,2vw,1.4rem)}
+.sub{font-size:clamp(.82rem,.3vw + .7rem,.92rem);margin-bottom:clamp(10px,1.8vh,16px);line-height:1.55}
+.hero{padding:clamp(6px,2.4vh,24px) 0 10px}
+.hero .note{font-size:clamp(2rem,3.6vw,2.6rem)}
+.grid{gap:clamp(8px,1vw,13px)}
+#genreBox{grid-template-columns:repeat(4,minmax(0,1fr))}
+#moodBox{grid-template-columns:repeat(3,minmax(0,1fr))}
+.card{padding:clamp(11px,1.1vw,16px);border-radius:15px}
+.card h3{font-size:.95rem}
+.notice{font-size:.78rem;padding:11px 14px}
+.opt{padding:clamp(11px,1.4vw,17px) 8px;font-size:.88rem}
+.opt .em{font-size:1.3rem;margin-bottom:3px}
+.msg{margin-top:10px;font-size:.88rem}
+.row{margin-top:clamp(14px,2.2vh,20px);gap:8px}
+.btn{font-size:.84rem;padding:clamp(7px,.7vw,9px) clamp(16px,1.6vw,22px)}
+.btn.s{padding:5px 13px;font-size:.78rem}
+.tags{margin-bottom:12px;gap:6px}.tag{font-size:.78rem;padding:3px 11px}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:clamp(8px,1vw,13px)}
+#list .song{margin:0}
+.song{min-width:0;gap:12px}.song>div:last-child{min-width:0}
+.song h3{font-size:.92rem}
+.meta{font-size:.78rem;margin:1px 0 6px}
+.cover{width:clamp(40px,4vw,52px);height:clamp(40px,4vw,52px);border-radius:12px;font-size:1.3rem}
+.why{font-size:.77rem;margin-bottom:9px;line-height:1.5}
+.sp{grid-template-columns:minmax(0,clamp(120px,14vw,170px)) minmax(0,1fr);gap:clamp(14px,1.8vw,22px)}
+.sp .cover{width:100%;height:auto;font-size:2.6rem;border-radius:16px}
+.small{font-size:.74rem;margin-top:10px}
+footer{font-size:.72rem;padding:10px}
+iframe,img,svg{max-width:100%}
+@media(max-width:800px){#genreBox{grid-template-columns:repeat(2,minmax(0,1fr))}#moodBox{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.sp{grid-template-columns:minmax(0,1fr)}.sp .cover{max-width:170px}}
+@media(max-width:480px){.song{flex-direction:column}.row .btn{width:100%;text-align:center}}
+</style>
+</head>
+<body class="home">
+<main>
+<section class="page">
+  <div class="hero">
+    <span class="note">🎵</span>
+    <h1><span class="grad">Mood Music</span></h1>
+    <p class="sub" style="max-width:520px;margin:12px auto 22px;font-size:1.1rem">좋아하는 장르와 지금의 기분을 알려 주면, 어울리는 노래를 골라 드려요. 새로운 음악을 발견해 보세요.</p>
+    <div class="card notice">🟢 Spotify에서 노래를 재생하려면 <b>Spotify 계정 로그인</b>이 필요할 수 있어요. 계정이나 이용 조건에 따라 재생이 제한될 수 있습니다.</div>
+    <div class="row"><a class="btn" href="taste.html">음악 추천 시작하기</a></div>
+  </div>
+</section>
+</main>
+</body>
+</html>

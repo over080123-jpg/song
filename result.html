@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mood Music - 추천 결과</title>
+<style>
+/* ===== 기본 색상 (여기서 바꾸면 전체 색이 바뀜) ===== */
+:root{--bg1:#0f0c29;--bg2:#302b63;--bg3:#24243e;--card:rgba(255,255,255,.07);--line:rgba(255,255,255,.14);--text:#f4f2ff;--sub:#b9b4dd;--accent:#a78bfa;--accent2:#6366f1}
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;color:var(--text);font-family:"Pretendard","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;line-height:1.6;background:linear-gradient(135deg,var(--bg1),var(--bg2) 55%,var(--bg3)) fixed}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid #fff;outline-offset:3px}
+header{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;padding:12px 5%;background:rgba(15,12,41,.82);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.logo{font-weight:800;font-size:1.25rem}.logo span{color:var(--accent)}
+nav{display:flex;flex-wrap:wrap;gap:4px}
+nav a{padding:7px 14px;border-radius:99px;color:var(--sub);font-size:.92rem;transition:.2s}
+nav a:hover{background:var(--card);color:#fff}
+nav a.on{background:linear-gradient(90deg,var(--accent2),var(--accent));color:#fff}
+main{max-width:980px;margin:0 auto;padding:40px 5% 70px}
+.page{display:none}
+.page.show{display:block;animation:fade .45s ease}
+@keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+h1{font-size:clamp(2.2rem,6vw,3.8rem);line-height:1.15;margin-bottom:14px}
+h2{font-size:clamp(1.5rem,4vw,2.1rem);margin-bottom:8px}
+.sub{color:var(--sub);margin-bottom:26px}
+.hero{text-align:center;padding:40px 0 20px}
+.notice{max-width:520px;margin:0 auto;font-size:.92rem;color:var(--sub);padding:16px 20px}
+.notice b{color:var(--text)}
+body.home header,body.home footer{display:none}
+body.home main{min-height:100vh;display:flex;flex-direction:column;justify-content:center}
+.hero .note{font-size:4rem;display:block;animation:float 3s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-10px)}}
+.grad{background:linear-gradient(90deg,#c4b5fd,#818cf8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.btn{display:inline-block;border:0;cursor:pointer;font:inherit;font-weight:700;padding:13px 28px;border-radius:99px;color:#fff;background:linear-gradient(90deg,var(--accent2),var(--accent));box-shadow:0 8px 24px rgba(99,102,241,.4);transition:.2s}
+.btn:hover{transform:translateY(-3px);box-shadow:0 12px 30px rgba(99,102,241,.55)}
+.btn.ghost{background:var(--card);box-shadow:none;border:1px solid var(--line)}
+.row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:26px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.card h3{margin-bottom:4px}.card p{color:var(--sub);font-size:.92rem}
+.opt{cursor:pointer;text-align:center;font:inherit;color:inherit;font-weight:600;transition:.2s}
+.opt:hover{transform:translateY(-3px);border-color:var(--accent)}
+.opt.sel{border:2px solid var(--accent);background:rgba(167,139,250,.22);box-shadow:0 0 0 4px rgba(167,139,250,.18)}
+.opt .em{font-size:2rem;display:block;margin-bottom:6px}
+.msg{min-height:1.6em;margin-top:18px;text-align:center;color:#fca5a5;font-weight:600}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}
+.tag{padding:5px 14px;border-radius:99px;background:rgba(167,139,250,.2);border:1px solid var(--accent);font-size:.88rem}
+.song{display:flex;gap:18px;align-items:flex-start;margin-bottom:16px}
+.cover{flex:none;width:84px;height:84px;border-radius:16px;display:grid;place-items:center;font-size:2rem;background:linear-gradient(135deg,var(--accent2),#c026d3);background-size:cover;background-position:center}
+.song h3{font-size:1.15rem}
+.meta{color:var(--sub);font-size:.88rem;margin:2px 0 8px}
+.why{font-size:.93rem;margin-bottom:12px}
+.btn.s{padding:8px 18px;font-size:.88rem}
+.sp{display:grid;grid-template-columns:minmax(0,220px) 1fr;gap:26px;align-items:start}
+.sp .cover{width:100%;height:auto;aspect-ratio:1;font-size:4rem;border-radius:22px}
+iframe{width:100%;border:0;border-radius:14px;margin:12px 0}
+.small{color:var(--sub);font-size:.82rem;margin-top:14px}
+footer{text-align:center;color:var(--sub);font-size:.82rem;padding:20px}
+@media(max-width:640px){.sp{grid-template-columns:1fr}.song{flex-direction:column}.sp .cover{max-width:220px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.page{display:block}
+/* ===== 반응형 규칙 (5개 페이지 공통) =====
+   기준 글자 크기와 콘텐츠 너비, 카드·버튼·이미지·여백을 이전보다 약 80~85%로 줄였습니다.
+   (요소별로 가독성을 고려해 비율을 다르게 조절) */
+html{font-size:clamp(12.5px,.18vw + 9.8px,14px)}
+html,body{max-width:100%}
+body{min-height:100vh;min-height:100dvh;overflow-x:clip;display:flex;flex-direction:column}
+header{padding:8px clamp(14px,3vw,40px);gap:4px 14px}
+@media(min-width:920px){header{padding-left:calc((100% - 880px)/2 + 18px);padding-right:calc((100% - 880px)/2 + 18px)}}
+.logo{font-size:1.05rem}
+nav a{padding:5px 11px;font-size:.84rem}
+main{flex:1;width:100%;max-width:min(880px,100%);margin:0 auto;padding:clamp(14px,3vh,28px) clamp(14px,3vw,26px) clamp(22px,4vh,38px);display:flex;flex-direction:column;justify-content:center}
+body.home main{max-width:min(560px,100%);min-height:0}
+body.home{justify-content:center}
+h1{font-size:clamp(1.7rem,3.6vw,2.3rem);margin-bottom:8px}
+h2{font-size:clamp(1.15rem,2vw,1.4rem)}
+.sub{font-size:clamp(.82rem,.3vw + .7rem,.92rem);margin-bottom:clamp(10px,1.8vh,16px);line-height:1.55}
+.hero{padding:clamp(6px,2.4vh,24px) 0 10px}
+.hero .note{font-size:clamp(2rem,3.6vw,2.6rem)}
+.grid{gap:clamp(8px,1vw,13px)}
+#genreBox{grid-template-columns:repeat(4,minmax(0,1fr))}
+#moodBox{grid-template-columns:repeat(3,minmax(0,1fr))}
+.card{padding:clamp(11px,1.1vw,16px);border-radius:15px}
+.card h3{font-size:.95rem}
+.notice{font-size:.78rem;padding:11px 14px}
+.opt{padding:clamp(11px,1.4vw,17px) 8px;font-size:.88rem}
+.opt .em{font-size:1.3rem;margin-bottom:3px}
+.msg{margin-top:10px;font-size:.88rem}
+.row{margin-top:clamp(14px,2.2vh,20px);gap:8px}
+.btn{font-size:.84rem;padding:clamp(7px,.7vw,9px) clamp(16px,1.6vw,22px)}
+.btn.s{padding:5px 13px;font-size:.78rem}
+.tags{margin-bottom:12px;gap:6px}.tag{font-size:.78rem;padding:3px 11px}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:clamp(8px,1vw,13px)}
+#list .song{margin:0}
+.song{min-width:0;gap:12px}.song>div:last-child{min-width:0}
+.song h3{font-size:.92rem}
+.meta{font-size:.78rem;margin:1px 0 6px}
+.cover{width:clamp(40px,4vw,52px);height:clamp(40px,4vw,52px);border-radius:12px;font-size:1.3rem}
+.why{font-size:.77rem;margin-bottom:9px;line-height:1.5}
+.sp{grid-template-columns:minmax(0,clamp(120px,14vw,170px)) minmax(0,1fr);gap:clamp(14px,1.8vw,22px)}
+.sp .cover{width:100%;height:auto;font-size:2.6rem;border-radius:16px}
+.small{font-size:.74rem;margin-top:10px}
+footer{font-size:.72rem;padding:10px}
+iframe,img,svg{max-width:100%}
+@media(max-width:800px){#genreBox{grid-template-columns:repeat(2,minmax(0,1fr))}#moodBox{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.sp{grid-template-columns:minmax(0,1fr)}.sp .cover{max-width:170px}}
+@media(max-width:480px){.song{flex-direction:column}.row .btn{width:100%;text-align:center}}
+/* ===== 추가 조정: 카드·버튼·테두리 영역과 여백, 글씨를 더 작게 (taste / mood / result / spotify 공통) =====
+   모서리 둥글기(border-radius)와 색상, 글꼴, 애니메이션은 그대로 유지 */
+header{padding-top:6px;padding-bottom:6px}
+@media(min-width:860px){header{padding-left:calc((100% - 820px)/2 + 16px);padding-right:calc((100% - 820px)/2 + 16px)}}
+.logo{font-size:.98rem}
+nav a{padding:4px 10px;font-size:.78rem}
+main{max-width:min(820px,100%);padding:clamp(10px,2.2vh,20px) clamp(12px,2.6vw,22px) clamp(16px,3vh,28px)}
+h2{font-size:clamp(1.05rem,1.8vw,1.28rem);margin-bottom:2px}
+.sub{font-size:clamp(.76rem,.3vw + .64rem,.84rem);margin-bottom:clamp(8px,1.4vh,12px);line-height:1.5}
+.grid{gap:clamp(6px,.8vw,10px)}
+.card{padding:clamp(9px,.9vw,13px)}
+.card h3{font-size:.86rem;margin-bottom:2px}
+.opt{padding:clamp(8px,1vw,12px) 6px;font-size:.8rem}
+.opt .em{font-size:1.15rem;margin-bottom:1px}
+.msg{margin-top:8px;font-size:.8rem}
+.row{margin-top:clamp(10px,1.6vh,14px);gap:6px}
+.btn{font-size:.78rem;padding:clamp(6px,.6vw,7px) clamp(14px,1.3vw,18px)}
+.btn.s{padding:4px 11px;font-size:.72rem}
+.tags{margin-bottom:8px;gap:5px}.tag{font-size:.72rem;padding:2px 10px}
+#list{grid-template-columns:repeat(auto-fill,minmax(min(100%,215px),1fr));gap:clamp(6px,.8vw,10px)}
+.song{gap:10px}
+.song h3{font-size:.84rem}
+.meta{font-size:.72rem;margin:1px 0 4px}
+.cover{width:clamp(34px,3.4vw,44px);height:clamp(34px,3.4vw,44px);font-size:1.1rem}
+.why{font-size:.72rem;margin-bottom:7px;line-height:1.45}
+@media(min-width:701px){.sp{grid-template-columns:minmax(0,clamp(105px,12vw,145px)) minmax(0,1fr);gap:clamp(12px,1.5vw,18px)}}
+.sp .cover{font-size:2.2rem}
+.small{font-size:.68rem;margin-top:8px}
+iframe{margin:6px 0}
+footer{font-size:.68rem;padding:8px}
+</style>
+</head>
+<body>
+<header>
+  <a class="logo" href="index.html">🎧 Mood<span>Music</span></a>
+  <nav id="nav">
+    <a href="index.html">홈</a>
+    <a href="taste.html">취향 선택</a>
+    <a href="mood.html">기분 선택</a>
+    <a href="result.html" class="on">추천 결과</a>
+    <a href="spotify.html">Spotify 연결</a>
+  </nav>
+</header>
+<main>
+<section class="page">
+  <h2>당신을 위한 추천 음악</h2>
+  <div class="tags" id="picked"></div>
+  <div id="list"></div>
+  <div class="row"><button class="btn" id="again">다른 노래 추천받기</button><a class="btn ghost" href="mood.html">이전 단계</a><a class="btn ghost" href="taste.html" id="reset">결과 다시 선택하기</a></div>
+</section>
+</main>
+<footer>Mood Music · 학교 웹사이트 제작 과제 · 음원은 Spotify 공식 Embed로만 재생됩니다.</footer>
+<script>
+const MOODS={
+  happy:["😊","행복하고 신나는 기분","신나는 에너지가 필요한 지금"],
+  sad:["😢","조금 우울한 기분","마음을 다독여 줄 노래가 어울려요"],
+  flutter:["💗","설레는 기분","설레는 마음에 더해지는 달콤함"],
+  lonely:["🌙","외롭고 생각이 많은 기분","생각이 많은 밤에 곁에 있어 줄 곡"],
+  calm:["🍃","편안하고 차분한 기분","차분히 쉬어 가기에 좋은 곡"],
+  stress:["😵","스트레스받는 기분","답답한 마음을 시원하게 풀어 주는 곡"]};
+/* 곡 데이터: [제목, 가수, 장르, 어울리는 기분들, 분위기, Spotify 트랙 ID]
+   트랙 ID는 확인된 것만 넣었어요. 비어 있으면(“”) Spotify 검색 링크가 대신 표시돼요.
+   ID 넣는 법: Spotify에서 곡 공유 → 링크 복사 → /track/ 뒤의 22글자를 붙여넣기 */
+const SONGS=[
+["Dynamite","BTS","K-POP",["happy"],"밝고 경쾌한 디스코 팝",""],
+["Blueming","IU","K-POP",["flutter","happy"],"상큼하고 사랑스러운",""],
+["Ditto","NewJeans","K-POP",["lonely","calm"],"몽환적이고 아련한",""],
+["God's Menu","Stray Kids","K-POP",["stress","happy"],"강렬하고 에너지 넘치는",""],
+["밤편지","IU","K-POP",["calm","lonely"],"잔잔하고 따뜻한",""],
+["夜に駆ける","YOASOBI","J-POP",["lonely","happy"],"빠르고 서정적인",""],
+["Pretender","Official髭男dism","J-POP",["sad","flutter"],"애틋하고 감성적인",""],
+["Lemon","Kenshi Yonezu","J-POP",["sad","lonely"],"쓸쓸하고 깊은",""],
+["うっせぇわ","Ado","J-POP",["stress"],"거침없고 시원한",""],
+["Blinding Lights","The Weeknd","팝송",["happy","stress"],"신스 팝의 질주감","0VjIjW4GlUZAMYd2vXMi3b"],
+["Someone Like You","Adele","팝송",["sad","lonely"],"깊고 먹먹한 보컬",""],
+["ocean eyes","Billie Eilish","팝송",["calm","lonely"],"속삭이듯 나른한",""],
+["Perfect","Ed Sheeran","팝송",["flutter","calm"],"로맨틱하고 포근한",""],
+["good 4 u","Olivia Rodrigo","팝송",["stress"],"펑크 팝의 속시원함",""],
+["모든 날, 모든 순간","폴킴","발라드",["flutter","calm"],"따뜻한 사랑 노래",""],
+["보고 싶다","김범수","발라드",["sad","lonely"],"절절한 이별 발라드",""],
+["두 사람","성시경","발라드",["flutter","calm"],"부드럽고 달콤한",""],
+["Any Song","ZICO","힙합",["happy","stress"],"유쾌하고 리드미컬한",""],
+["HUMBLE.","Kendrick Lamar","힙합",["stress"],"묵직하고 강렬한",""],
+["Fly","Epik High","힙합",["sad","lonely"],"담담하게 위로하는",""],
+["Wi Ing Wi Ing","혁오","인디",["lonely","calm"],"무심하고 자유로운",""],
+["작은 별","Standing Egg","인디",["flutter","calm"],"수줍고 맑은",""],
+["벚꽃 엔딩","버스커 버스커","인디",["happy","flutter"],"봄날의 설렘",""],
+["Gurenge","LiSA","애니메이션 OST",["stress","happy"],"뜨겁게 달아오르는",""],
+["Sparkle","RADWIMPS","애니메이션 OST",["flutter","lonely"],"벅차오르는 감동",""],
+["Unravel","TK from 凛として時雨","애니메이션 OST",["stress","sad"],"날카롭고 절박한",""],
+["Merry-Go-Round of Life","Joe Hisaishi","애니메이션 OST",["calm","happy"],"동화 같은 왈츠",""],
+["Yellow","Coldplay","밴드 음악",["calm","flutter"],"따스하게 번지는 기타",""],
+["Wonderwall","Oasis","밴드 음악",["lonely","sad"],"쓸쓸한 브릿팝",""],
+["Believer","Imagine Dragons","밴드 음악",["stress","happy"],"터져 나오는 드럼",""],
+["Numb","Linkin Park","밴드 음악",["sad","stress"],"답답함을 토해내는",""],
+["Don't Stop Me Now","Queen","밴드 음악",["happy"],"끝없이 신나는",""]
+];
+/* ===== 저장 / 불러오기 (LocalStorage) ===== */
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function backup(){try{const o=JSON.parse(window.name);return o&&typeof o==="object"?o:{}}catch(e){return {}}}
+function load(k,d){
+  try{const v=localStorage.getItem(k);if(v!==null)return JSON.parse(v)}catch(e){}
+  const o=backup();return k in o?o[k]:d;
+}
+function save(k,v){
+  try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}
+  const o=backup();o[k]=v;window.name=JSON.stringify(o); // 보조 저장 (같은 탭에서만 유지)
+}
+/* ===== 페이지 이동 시 선택 정보를 주소(?g=..&m=..)에도 함께 실어 보냄 =====
+   (브라우저가 파일끼리 localStorage를 공유하지 않아도 페이지가 연결되도록 하는 장치) */
+const KEYS=[["g","mm_genres"],["m","mm_mood"],["r","mm_recs"],["i","mm_song"]];
+(function(){ // 주소에 실려 온 정보를 저장소로 가져오기
+  const q=new URLSearchParams(location.search);
+  KEYS.forEach(([k,n])=>{if(q.has(k)){try{save(n,JSON.parse(q.get(k)))}catch(e){}}});
+})();
+document.addEventListener("click",e=>{ // 내부 링크를 누르는 순간 최신 선택 정보를 주소에 붙임
+  const a=e.target.closest("a[href$='.html'],a[href*='.html?']");
+  if(!a||e.defaultPrevented||a.target)return;
+  const q=new URLSearchParams();
+  KEYS.forEach(([k,n])=>{const v=load(n,null);if(v!==null&&v!==""&&!(Array.isArray(v)&&!v.length))q.set(k,JSON.stringify(v))});
+  a.href=a.getAttribute("href").split("?")[0]+(q.toString()?"?"+q:"");
+});
+let genres=load("mm_genres",[]), mood=load("mm_mood",""), recs=load("mm_recs",[]), picked=load("mm_song",null);
+const shuffle=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
+function makeRecs(){
+  const idx=SONGS.map((_,i)=>i);
+  const mine=shuffle(idx.filter(i=>genres.includes(SONGS[i][2])))
+    .sort((a,b)=>SONGS[b][3].includes(mood)-SONGS[a][3].includes(mood)).slice(0,5);
+  const other=shuffle(idx.filter(i=>!genres.includes(SONGS[i][2])&&SONGS[i][3].includes(mood))).slice(0,1);
+  recs=[...mine,...other];
+  save("mm_recs",recs);
+}
+function reason(s){
+  const gm=genres.includes(s[2]), mm=s[3].includes(mood);
+  if(gm&&mm)return `고른 장르(${s[2]})이면서 "${MOODS[mood][1]}"에 딱 맞아요. ${MOODS[mood][2]}.`;
+  if(mm)return `장르는 다르지만 "${MOODS[mood][1]}"에 어울리는 ${s[4]} 곡이에요. 새로운 취향을 발견해 보세요.`;
+  return `좋아하는 장르(${s[2]})의 곡이에요. ${s[4]} 분위기로 지금 기분을 바꿔 볼 수 있어요.`;
+}
+// Spotify 웹 검색 URL (제목 + 가수, 한글·일본어·특수문자는 encodeURIComponent로 인코딩)
+function spotifySearch(s){return "https://open.spotify.com/search/"+encodeURIComponent(s[0]+" "+s[1])}
+function drawResult(){
+  if(!genres.length||!mood){
+    $("picked").innerHTML="";
+    $("list").innerHTML=`<div class="card"><h3>아직 선택이 없어요</h3><p>장르와 기분을 먼저 골라 주세요.</p><div class="row"><a class="btn" href="taste.html">취향 고르러 가기</a></div></div>`;
+    $("again").style.display="none"; return;
+  }
+  $("again").style.display="";
+  if(!recs.length||recs.filter(i=>!genres.includes(SONGS[i][2])).length>1)makeRecs();
+  $("picked").innerHTML=genres.map(g=>`<span class="tag">${g}</span>`).join("")+`<span class="tag">${MOODS[mood][0]} ${MOODS[mood][1]}</span>`;
+  $("list").innerHTML=recs.map(i=>{const s=SONGS[i];return `<div class="card song"><div class="cover">🎵</div><div>
+    <h3>${esc(s[0])}</h3><p class="meta">${esc(s[1])} · ${s[2]} · ${s[4]}</p>
+    <p class="why">💡 ${esc(reason(s))}</p>
+    <a class="btn s" href="${spotifySearch(s)}" target="_blank" rel="noopener" data-i="${i}">Spotify에서 듣기</a></div></div>`}).join("");
+}
+$("list").addEventListener("click",e=>{
+  const a=e.target.closest("[data-i]"); if(a){picked=+a.dataset.i;save("mm_song",picked)}
+});
+$("reset").addEventListener("click",()=>{ // 이전 선택을 모두 지우고 취향 선택부터 다시 시작
+  genres=[];mood="";recs=[];picked=null;
+  save("mm_genres",[]);save("mm_mood","");save("mm_recs",[]);save("mm_song",null);
+});
+$("again").addEventListener("click",()=>{makeRecs();drawResult();window.scrollTo({top:0,behavior:"smooth"})});
+drawResult();
+</script>
+</body>
+</html>
